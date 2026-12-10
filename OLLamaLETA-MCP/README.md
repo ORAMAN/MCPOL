@@ -18,10 +18,11 @@
 
 ## Быстрый старт
 
-1. Установите зависимости: `python -m pip install -r requirements.txt --upgrade`.
-2. Отредактируйте `Default.txt`: укажите IP компьютера с Ollama.
-3. Настройте MCP-серверы и разрешённые инструменты в `MCP.json`.
-4. Запустите `python OLLamaLETA.py`.
+1. Перейдите в каталог `OLLamaLETA-MCP`.
+2. Установите зависимости: `python -m pip install -r requirements.txt --upgrade`.
+3. Отредактируйте `Default.txt`: укажите IP компьютера с Ollama.
+4. Убедитесь, что `UnivOl_MCP/start_http.bat` запущен, а URL и разрешённые инструменты указаны в `MCP.json`.
+5. Запустите `python OLLamaLETA.py`.
 
 Для Android и Pydroid 3 используйте адрес ПК в локальной сети, а не `127.0.0.1`.
 
