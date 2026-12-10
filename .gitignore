@@ -1,0 +1,27 @@
+# Python environments and caches
+**/.venv/
+**/venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/build/
+**/dist/
+**/*.egg-info/
+
+# Local configuration and secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/!.env
+**/*token*.txt
+**/secrets.*
+
+# Runtime artifacts
+**/*.log
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/Temp/
+**/temp/
+**/media_server/
