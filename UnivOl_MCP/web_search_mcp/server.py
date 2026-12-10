@@ -6,11 +6,11 @@ import logging
 import os
 import re
 import socket
-from datetime import datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any
 from urllib.parse import urljoin, urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 import trafilatura
@@ -647,6 +647,13 @@ _WEATHER_CODE_TEXT = {
 }
 
 
+def _list_value(values: Any, index: int) -> Any:
+    """Return an indexed forecast value when the API supplied a list."""
+    if isinstance(values, list) and 0 <= index < len(values):
+        return values[index]
+    return None
+
+
 def _weather_description(code: Any) -> str:
     try:
         return _WEATHER_CODE_TEXT.get(int(code), f"Неизвестный код погоды: {code}")
@@ -708,19 +715,19 @@ def get_weather(location: str, forecast_days: int = 1) -> str:
         daily_rows = []
         dates = daily.get("time") or []
         for index, day in enumerate(dates[:days]):
-            def at(key: str) -> Any:
-                values = daily.get(key) or []
-                return values[index] if index < len(values) else None
-
             daily_rows.append({
                 "date": day,
-                "temperature_max_c": at("temperature_2m_max"),
-                "temperature_min_c": at("temperature_2m_min"),
-                "precipitation_probability_max_percent": at(
-                    "precipitation_probability_max"
+                "temperature_max_c": _list_value(
+                    daily.get("temperature_2m_max"), index
                 ),
-                "sunrise": at("sunrise"),
-                "sunset": at("sunset"),
+                "temperature_min_c": _list_value(
+                    daily.get("temperature_2m_min"), index
+                ),
+                "precipitation_probability_max_percent": _list_value(
+                    daily.get("precipitation_probability_max"), index
+                ),
+                "sunrise": _list_value(daily.get("sunrise"), index),
+                "sunset": _list_value(daily.get("sunset"), index),
             })
 
         result = {
