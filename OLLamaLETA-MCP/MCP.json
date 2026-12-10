@@ -1,0 +1,20 @@
+{
+  "servers": [
+    {
+      "name": "web",
+      "url": "http://192.168.1.140:8765/mcp",
+      "enabled": true,
+      "allowed_tools": [
+        "web_search",
+        "web_fetch",
+        "web_open_url",
+        "web_search_and_read",
+        "web_fetch_many",
+        "news_search",
+        "get_weather",
+        "get_current_time"
+      ],
+      "headers": {}
+    }
+  ]
+}
