@@ -538,6 +538,7 @@ async def chat_with_mcp(
     result_limit: int = 20000,
     think: bool = False,
     force_explicit_search: bool = True,
+    mcp_think: bool = False,
 ) -> str:
     """Run Ollama ↔ MCP tool calls, deduplicate repeats and always try to finalize."""
     config = load_mcp_config(config_path)
@@ -609,6 +610,7 @@ async def chat_with_mcp(
                 )
 
         round_limit = max(1, int(max_rounds))
+        log.info("[MCP] THINK для выбора инструментов: %s (общий THINK=%s)", mcp_think, think)
         for round_index in range(round_limit):
             response = await _ollama_chat(
                 ollama_client,
@@ -616,7 +618,7 @@ async def chat_with_mcp(
                 messages=messages,
                 temperature=temperature,
                 tools=registry.ollama_tools,
-                think=think,
+                think=mcp_think,
                 phase=f"раунд MCP {round_index + 1}/{round_limit}",
             )
             assistant_message = _get_field(response, "message")
