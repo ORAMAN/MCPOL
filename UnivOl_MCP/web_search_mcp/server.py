@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import socket
+import time
 from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
@@ -442,6 +443,11 @@ def _search_text(
     if site:
         query = f"site:{_validate_site(site)} {query}"
     count = _bounded_int(max_results, minimum=1, maximum=10, name="max_results")
+    started = time.monotonic()
+    log.info(
+        "[search] text search started: query=%r, max_results=%d, region=%s, backend=%s",
+        query, count, region or DEFAULT_REGION, backend or "auto",
+    )
     items = DDGS(timeout=15).text(
         query,
         region=region or DEFAULT_REGION,
@@ -449,7 +455,12 @@ def _search_text(
         timelimit=timelimit or None,
         backend=backend or "auto",
     )
-    return _normalise_results(items)
+    results = _normalise_results(items)
+    log.info(
+        "[search] text search completed: results=%d, duration=%.2f sec.",
+        len(results), time.monotonic() - started,
+    )
+    return results
 
 
 @mcp.tool()
@@ -592,6 +603,11 @@ def news_search(
         if timelimit not in {"", "d", "w", "m", "y"}:
             raise ValueError("timelimit must be d, w, m, y or empty")
         count = _bounded_int(max_results, minimum=1, maximum=10, name="max_results")
+        started = time.monotonic()
+        log.info(
+            "[search] news search started: query=%r, max_results=%d, timelimit=%s",
+            query.strip(), count, timelimit or "none",
+        )
         items = DDGS(timeout=15).news(
             query.strip(),
             region=region or DEFAULT_REGION,
@@ -609,6 +625,10 @@ def news_search(
             }
             for item in (items or [])
         ]
+        log.info(
+            "[search] news search completed: results=%d, duration=%.2f sec.",
+            len(news), time.monotonic() - started,
+        )
         return _json({"query": query, "count": len(news), "news": news})
     except Exception as exc:
         return _error(exc)
