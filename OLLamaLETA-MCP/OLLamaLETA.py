@@ -146,6 +146,7 @@ def create_default_txt() -> None:
         "MCP_CONFIG = MCP.json\n"
         "MCP_MAX_ROUNDS = 6\n"
         "MCP_MAX_RESULT_CHARS = 40000\n"
+        "MCP_FORCE_SEARCH = True\n"
         f"OLLAMA_HOST = {OLLAMA_DEFAULT_HOST}\n"
         "LOAD_URL = True\n"
         "TXT_SYSTEM_INSTRUCTION =\n"
@@ -369,6 +370,56 @@ def _append_answer(file_path: Path, answer: str) -> None:
         stream.write(f"\n||\n{answer.strip()}\n||\n")
 
 
+def _call_ollama(
+    client: Any,
+    model: str,
+    messages: list[dict[str, Any]],
+    temperature: float,
+    think: bool = False,
+) -> Any:
+    """Call Ollama and pass THINK when enabled, with compatibility fallback."""
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "options": {"temperature": temperature},
+        "stream": False,
+    }
+    if think:
+        kwargs["think"] = True
+
+    started = time.monotonic()
+    logging.info(
+        "[Ollama] запрос начат: модель=%s, сообщений=%d, THINK=%s",
+        model, len(messages), think,
+    )
+    try:
+        response = client.chat(**kwargs)
+    except Exception as exc:
+        message = str(exc).lower()
+        unsupported_think = (
+            think
+            and "think" in message
+            and any(token in message for token in (
+                "unknown", "unexpected", "unsupported", "not supported",
+                "invalid", "extra", "unrecognized",
+            ))
+        )
+        if not unsupported_think:
+            raise
+        logging.warning(
+            "[Ollama] сервер не поддерживает THINK; повторяю запрос без параметра."
+        )
+        kwargs.pop("think", None)
+        response = client.chat(**kwargs)
+
+    logging.info(
+        "[Ollama] ответ получен: модель=%s, время=%.2f сек., текст=%d символов",
+        model, time.monotonic() - started,
+        len(getattr(getattr(response, "message", None), "content", "") or ""),
+    )
+    return response
+
+
 def Text_PROCESS(file_path: str | Path) -> bool:
     """Обрабатывает один файл. Возвращает True, если запрос был обработан."""
     path = Path(file_path)
@@ -411,7 +462,14 @@ def Text_PROCESS(file_path: str | Path) -> bool:
     print("=" * 64)
 
     client = ollama.Client(host=host)
+    think_enabled = as_bool(settings, "THINK", False)
     use_mcp = as_bool(settings, "SEARCH", False) and as_bool(settings, "MCP", False)
+    logging.info(
+        "Настройки запроса: SEARCH=%s, MCP=%s, THINK=%s",
+        as_bool(settings, "SEARCH", False),
+        as_bool(settings, "MCP", False),
+        think_enabled,
+    )
 
     if use_mcp:
         config_name = settings.get("MCP_CONFIG", "MCP.json")
@@ -435,6 +493,8 @@ def Text_PROCESS(file_path: str | Path) -> bool:
                     str(config_path),
                     int(settings.get("MCP_MAX_ROUNDS", "6")),
                     int(settings.get("MCP_MAX_RESULT_CHARS", "20000")),
+                    think=think_enabled,
+                    force_explicit_search=as_bool(settings, "MCP_FORCE_SEARCH", True),
                 )
             )
         except Exception as exc:
@@ -442,19 +502,13 @@ def Text_PROCESS(file_path: str | Path) -> bool:
             logging.exception("MCP недоступен; выполняется запрос без MCP")
             print(f"Предупреждение MCP: {exc}")
             print("Продолжаю обработку через Ollama без MCP-инструментов.")
-            response = client.chat(
-                model=model,
-                messages=messages,
-                options={"temperature": temperature},
-                stream=False,
+            response = _call_ollama(
+                client, model, messages, temperature, think=think_enabled
             )
             answer = response.message.content or ""
     else:
-        response = client.chat(
-            model=model,
-            messages=messages,
-            options={"temperature": temperature},
-            stream=False,
+        response = _call_ollama(
+            client, model, messages, temperature, think=think_enabled
         )
         answer = response.message.content or ""
 
