@@ -34,18 +34,23 @@ log = logging.getLogger(__name__)
 
 _SEARCH_PATTERNS = (
     re.compile(
-        r"(?:найди|поищи|ищи|проведи\s+поиск|выполни\s+поиск|сделай\s+поиск|проверь)\b"
-        r".{0,160}\b(?:в\s+интернете|в\s+сети|онлайн|через\s+интернет|на\s+сайтах|в\s+web)\b",
+        r"(?:найди|поищи|ищи|посмотри|погугли|отыщи|проведи\s+поиск|выполни\s+поиск|сделай\s+поиск|проверь)\b"
+        r".{0,160}\b(?:в\s+интернете|в\s+сети|онлайн|через\s+интернет|на\s+сайтах|в\s+web|в\s+google|в\s+гугле)\b",
         re.IGNORECASE | re.DOTALL,
     ),
     re.compile(
         r"\b(?:в\s+интернете|в\s+сети|онлайн|через\s+интернет)\b"
-        r".{0,120}\b(?:найди|поищи|ищи|проведи\s+поиск|выполни\s+поиск)\b",
+        r".{0,120}\b(?:найди|поищи|ищи|посмотри|погугли|отыщи|проведи\s+поиск|выполни\s+поиск)\b",
         re.IGNORECASE | re.DOTALL,
     ),
     re.compile(
         r"\b(?:search\s+the\s+web|web\s+search|search\s+online|look\s+up\s+online)\b",
         re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:find|search\s+for|look\s+up|check)\b.{0,120}"
+        r"\b(?:online|on\s+the\s+web|on\s+the\s+internet)\b",
+        re.IGNORECASE | re.DOTALL,
     ),
 )
 
