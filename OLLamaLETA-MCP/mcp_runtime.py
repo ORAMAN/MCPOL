@@ -34,17 +34,17 @@ log = logging.getLogger(__name__)
 
 _SEARCH_PATTERNS = (
     re.compile(
-        r"(?:найди|поищи|ищи|проведи\\s+поиск|выполни\\s+поиск|сделай\\s+поиск|проверь)\\b"
-        r".{0,160}\\b(?:в\\s+интернете|в\\s+сети|онлайн|через\\s+интернет|на\\s+сайтах|в\\s+web)\\b",
+        r"(?:найди|поищи|ищи|проведи\s+поиск|выполни\s+поиск|сделай\s+поиск|проверь)\b"
+        r".{0,160}\b(?:в\s+интернете|в\s+сети|онлайн|через\s+интернет|на\s+сайтах|в\s+web)\b",
         re.IGNORECASE | re.DOTALL,
     ),
     re.compile(
-        r"\\b(?:в\\s+интернете|в\\s+сети|онлайн|через\\s+интернет)\\b"
-        r".{0,120}\\b(?:найди|поищи|ищи|проведи\\s+поиск|выполни\\s+поиск)\\b",
+        r"\b(?:в\s+интернете|в\s+сети|онлайн|через\s+интернет)\b"
+        r".{0,120}\b(?:найди|поищи|ищи|проведи\s+поиск|выполни\s+поиск)\b",
         re.IGNORECASE | re.DOTALL,
     ),
     re.compile(
-        r"\\b(?:search\\s+the\\s+web|web\\s+search|search\\s+online|look\\s+up\\s+online)\\b",
+        r"\b(?:search\s+the\s+web|web\s+search|search\s+online|look\s+up\s+online)\b",
         re.IGNORECASE,
     ),
 )
@@ -66,7 +66,7 @@ def _explicit_search_query(messages: list[dict[str, Any]]) -> str | None:
     if not query:
         return None
     if re.search(
-        r"\\b(?:не|без)\\s+(?:ищи|искать|поищи|выполняй|проводить|делай)\\b",
+        r"\b(?:не|без)\s+(?:ищи|искать|поищи|выполняй|проводить|делай)\b",
         query,
         re.IGNORECASE,
     ):
@@ -79,8 +79,8 @@ def _explicit_search_query(messages: list[dict[str, Any]]) -> str | None:
 def _mcp_system_instruction(tool_names: list[str]) -> str:
     names = ", ".join(tool_names) if tool_names else "(инструменты не зарегистрированы)"
     return (
-        "[MCP TOOL POLICY]\\n"
-        "Доступные MCP-инструменты: " + names + ".\\n"
+        "[MCP TOOL POLICY]\n"
+        "Доступные MCP-инструменты: " + names + ".\n"
         "Если пользователь прямо просит найти или проверить информацию в интернете, "
         "обязательно используй доступный web_search (для новостей — news_search) до ответа. "
         "Для актуальных сведений, которые могут измениться, также используй поиск. "
@@ -548,7 +548,7 @@ async def chat_with_mcp(
         else:
             existing = str(system_message.get("content") or "")
             if "[MCP TOOL POLICY]" not in existing:
-                system_message["content"] = existing + "\\n\\n" + instruction
+                system_message["content"] = existing + "\n\n" + instruction
 
         if not registry.ollama_tools:
             log.warning("Нет доступных MCP-инструментов; выполняется обычный запрос Ollama.")
