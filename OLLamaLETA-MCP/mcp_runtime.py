@@ -539,6 +539,7 @@ async def chat_with_mcp(
     think: bool = False,
     force_explicit_search: bool = True,
     mcp_think: bool = False,
+    direct_search_only: bool = True,
 ) -> str:
     """Run Ollama ↔ MCP tool calls, deduplicate repeats and always try to finalize."""
     config = load_mcp_config(config_path)
@@ -603,6 +604,14 @@ async def chat_with_mcp(
                     "tool_name": search_tool,
                     "content": search_output,
                 })
+                if direct_search_only:
+                    log.info(
+                        "[MCP] поиск выполнен напрямую; пропускаю раунд выбора tools "
+                        "и отправляю Ollama запрос на формирование ответа без инструментов."
+                    )
+                    return await _request_final_answer(
+                        ollama_client, model, messages, temperature, result_limit, think
+                    )
             elif search_query:
                 log.warning(
                     "[MCP] пользователь запросил интернет-поиск, но web_search "
