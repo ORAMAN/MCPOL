@@ -167,6 +167,7 @@ def test_explicit_search_is_executed_before_ollama_answer(monkeypatch, tmp_path)
     )]
     # Общий THINK включён, но выбор MCP-инструментов идёт без reasoning по умолчанию.
     assert client.calls[0]["think"] is False
+    assert "tools" not in client.calls[0]
     assert any(
         item.get("role") == "tool"
         and "MCPOL" in item.get("content", "")
