@@ -165,10 +165,27 @@ def test_explicit_search_is_executed_before_ollama_answer(monkeypatch, tmp_path)
         "web__web_search",
         {"query": "Найди в интернете информацию о MCPOL", "max_results": 6},
     )]
-    assert client.calls[0]["think"] is True
+    # Общий THINK включён, но выбор MCP-инструментов идёт без reasoning по умолчанию.
+    assert client.calls[0]["think"] is False
     assert any(
         item.get("role") == "tool"
         and "MCPOL" in item.get("content", "")
         for item in messages
     )
     assert "MCP TOOL POLICY" in messages[0]["content"]
+
+
+def test_mcp_think_can_be_enabled_explicitly(monkeypatch, tmp_path):
+    FakeRegistry.instances.clear()
+    monkeypatch.setattr(mcp_runtime, "MCPToolRegistry", FakeRegistry)
+    config = tmp_path / "MCP.json"
+    config.write_text('{"servers": []}', encoding="utf-8")
+    client = FakeOllama([FakeMessage(content="Готово.")])
+    messages = [{"role": "user", "content": "Погода в Самаре"}]
+
+    asyncio.run(mcp_runtime.chat_with_mcp(
+        client, "test-model", messages, 0.4, str(config),
+        think=True, mcp_think=True,
+    ))
+
+    assert client.calls[0]["think"] is True

@@ -495,6 +495,7 @@ def Text_PROCESS(file_path: str | Path) -> bool:
                     int(settings.get("MCP_MAX_RESULT_CHARS", "20000")),
                     think=think_enabled,
                     force_explicit_search=as_bool(settings, "MCP_FORCE_SEARCH", True),
+                    mcp_think=as_bool(settings, "MCP_THINK", False),
                 )
             )
         except Exception as exc:
